@@ -40,9 +40,14 @@
       <h1>NVIDIA &amp; AMD GPU Kernel Repositories</h1>
       <p>
         A common myth is that NVIDIA publishes zero kernel code. In reality, NVIDIA open-sources
-        <strong>CUTLASS</strong> (Tensor Core GEMM/Attention), <strong>NCCL</strong> (collectives), <strong>CCCL</strong>, and its
-        <strong>Linux kernel driver modules</strong>—while keeping <code>cuBLAS</code>, <code>cuDNN</code> binaries, <code>libcuda</code>, and <code>ptxas</code> closed.
-        AMD's <strong>ROCm</strong> stack is open-source all the way down to the compiler (LLVM AMDGPU), runtime (ROCR), and mainline Linux driver.
+        <a href="https://github.com/NVIDIA/cutlass" target="_blank" rel="noopener noreferrer"><strong>CUTLASS</strong></a> (Tensor Core GEMM/Attention),
+        <a href="https://github.com/NVIDIA/nccl" target="_blank" rel="noopener noreferrer"><strong>NCCL</strong></a> (collectives),
+        <a href="https://github.com/NVIDIA/cccl" target="_blank" rel="noopener noreferrer"><strong>CCCL</strong></a>, and its
+        <a href="https://github.com/NVIDIA/open-gpu-kernel-modules" target="_blank" rel="noopener noreferrer"><strong>Linux kernel driver modules</strong></a>—while keeping
+        <code>cuBLAS</code>, <code>cuDNN</code> binaries, <code>libcuda</code>, and <code>ptxas</code> closed.
+        AMD's <strong>ROCm</strong> stack is open-source all the way down to the compiler (<a href="https://github.com/ROCm/llvm-project" target="_blank" rel="noopener noreferrer">LLVM AMDGPU</a>),
+        runtime (<a href="https://github.com/ROCm/ROCR-Runtime" target="_blank" rel="noopener noreferrer">ROCR</a>), and
+        <a href="https://github.com/torvalds/linux/tree/master/drivers/gpu/drm/amd" target="_blank" rel="noopener noreferrer">mainline Linux driver</a>.
       </p>
     </section>
 
@@ -58,28 +63,28 @@
         <tbody>
           <tr>
             <td><strong>Linux OS Kernel Driver</strong></td>
-            <td><span class="badge badge-partial">Open Module + Closed GSP</span> <code>NVIDIA/open-gpu-kernel-modules</code> is dual GPL/MIT; GSP firmware blob is closed.</td>
-            <td><span class="badge badge-open">Fully Open</span> Mainline Linux <code>amdgpu</code> + <code>amdkfd</code>.</td>
+            <td><span class="badge badge-partial">Open Module + Closed GSP</span> <a href="https://github.com/NVIDIA/open-gpu-kernel-modules" target="_blank" rel="noopener noreferrer"><code>NVIDIA/open-gpu-kernel-modules</code></a> is dual GPL/MIT; GSP firmware blob is closed.</td>
+            <td><span class="badge badge-open">Fully Open</span> Mainline Linux <a href="https://github.com/torvalds/linux/tree/master/drivers/gpu/drm/amd" target="_blank" rel="noopener noreferrer"><code>amdgpu</code> + <code>amdkfd</code></a> &amp; <a href="https://github.com/ROCm/amdgpu" target="_blank" rel="noopener noreferrer"><code>ROCm/amdgpu</code></a>.</td>
           </tr>
           <tr>
             <td><strong>User-Mode Runtime &amp; Compiler</strong></td>
             <td><span class="badge badge-closed">Closed</span> <code>libcuda.so</code>, <code>libcudart</code>, <code>nvcc</code>, <code>ptxas</code> (PTX &rarr; SASS).</td>
-            <td><span class="badge badge-open">Fully Open</span> <code>ROCm/clr</code> (HIP), <code>ROCm/ROCR-Runtime</code>, <code>ROCm/llvm-project</code>.</td>
+            <td><span class="badge badge-open">Fully Open</span> <a href="https://github.com/ROCm/clr" target="_blank" rel="noopener noreferrer"><code>ROCm/clr</code></a> (HIP), <a href="https://github.com/ROCm/ROCR-Runtime" target="_blank" rel="noopener noreferrer"><code>ROCm/ROCR-Runtime</code></a>, <a href="https://github.com/ROCm/llvm-project" target="_blank" rel="noopener noreferrer"><code>ROCm/llvm-project</code></a>.</td>
           </tr>
           <tr>
             <td><strong>Math &amp; Attention Kernels</strong></td>
-            <td><span class="badge badge-partial">Mixed</span> <code>CUTLASS</code>, <code>CCCL</code>, <code>FlashAttention</code> are open; <code>cuBLAS</code> / <code>cuDNN</code> binaries are closed.</td>
-            <td><span class="badge badge-open">Fully Open</span> <code>ROCm/rocm-libraries</code> (<code>composable_kernel</code>, <code>hipBLASLt</code>, <code>rocBLAS</code>, <code>MIOpen</code>) &amp; <code>ROCm/aiter</code>.</td>
+            <td><span class="badge badge-partial">Mixed</span> <a href="https://github.com/NVIDIA/cutlass" target="_blank" rel="noopener noreferrer"><code>CUTLASS</code></a>, <a href="https://github.com/NVIDIA/cccl" target="_blank" rel="noopener noreferrer"><code>CCCL</code></a>, <a href="https://github.com/Dao-AILab/flash-attention" target="_blank" rel="noopener noreferrer"><code>FlashAttention</code></a> are open; <a href="https://developer.nvidia.com/cuda-toolkit" target="_blank" rel="noopener noreferrer"><code>cuBLAS</code> / <code>cuDNN</code></a> binaries are closed.</td>
+            <td><span class="badge badge-open">Fully Open</span> <a href="https://github.com/ROCm/rocm-libraries" target="_blank" rel="noopener noreferrer"><code>ROCm/rocm-libraries</code></a> (<a href="https://github.com/ROCm/composable_kernel" target="_blank" rel="noopener noreferrer"><code>composable_kernel</code></a>, <a href="https://github.com/ROCm/hipBLASLt" target="_blank" rel="noopener noreferrer"><code>hipBLASLt</code></a>, <code>rocBLAS</code>, <code>MIOpen</code>) &amp; <a href="https://github.com/ROCm/aiter" target="_blank" rel="noopener noreferrer"><code>ROCm/aiter</code></a>.</td>
           </tr>
           <tr>
             <td><strong>Multi-GPU Collectives</strong></td>
-            <td><span class="badge badge-open">Open</span> <code>NVIDIA/nccl</code> &amp; <code>NVIDIA/nvshmem</code>.</td>
-            <td><span class="badge badge-open">Open</span> <code>ROCm/rccl</code> &amp; <code>ROCm/rocSHMEM</code>.</td>
+            <td><span class="badge badge-open">Open</span> <a href="https://github.com/NVIDIA/nccl" target="_blank" rel="noopener noreferrer"><code>NVIDIA/nccl</code></a> &amp; <a href="https://github.com/NVIDIA/nvshmem" target="_blank" rel="noopener noreferrer"><code>NVIDIA/nvshmem</code></a>.</td>
+            <td><span class="badge badge-open">Open</span> <a href="https://github.com/ROCm/rccl" target="_blank" rel="noopener noreferrer"><code>ROCm/rccl</code></a>, <a href="https://github.com/ROCm/mori" target="_blank" rel="noopener noreferrer"><code>ROCm/mori</code></a> &amp; <a href="https://github.com/ROCm/rocSHMEM" target="_blank" rel="noopener noreferrer"><code>ROCm/rocSHMEM</code></a>.</td>
           </tr>
           <tr>
             <td><strong>LLM Serving &amp; Training</strong></td>
-            <td><span class="badge badge-open">Open</span> <code>Megatron-LM</code>, <code>TensorRT-LLM</code>, <code>TransformerEngine</code>, <code>vLLM</code>, <code>SGLang</code>.</td>
-            <td><span class="badge badge-open">Open</span> <code>ROCm/vllm</code>, <code>SGLang</code>, <code>ROCm/triton</code>, <code>PyTorch ROCm</code>.</td>
+            <td><span class="badge badge-open">Open</span> <a href="https://github.com/NVIDIA/Megatron-LM" target="_blank" rel="noopener noreferrer"><code>Megatron-LM</code></a>, <a href="https://github.com/NVIDIA/TensorRT-LLM" target="_blank" rel="noopener noreferrer"><code>TensorRT-LLM</code></a>, <a href="https://github.com/NVIDIA/TransformerEngine" target="_blank" rel="noopener noreferrer"><code>TransformerEngine</code></a>, <a href="https://github.com/vllm-project/vllm" target="_blank" rel="noopener noreferrer"><code>vLLM</code></a>, <a href="https://github.com/sgl-project/sglang" target="_blank" rel="noopener noreferrer"><code>SGLang</code></a>.</td>
+            <td><span class="badge badge-open">Open</span> <a href="https://github.com/ROCm/vllm" target="_blank" rel="noopener noreferrer"><code>ROCm/vllm</code></a>, <a href="https://github.com/sgl-project/sglang" target="_blank" rel="noopener noreferrer"><code>SGLang</code></a>, <a href="https://github.com/ROCm/triton" target="_blank" rel="noopener noreferrer"><code>ROCm/triton</code></a>, <a href="https://github.com/pytorch/pytorch" target="_blank" rel="noopener noreferrer"><code>PyTorch ROCm</code></a>.</td>
           </tr>
         </tbody>
       </table>

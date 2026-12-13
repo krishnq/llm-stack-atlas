@@ -387,10 +387,10 @@ window.LLM_STACK_DATA = {
       phase: "Phase 0 — Breadth-First Orientation (1–2 Weeks)",
       goal: "Build a rock-solid mental map of all 10 layers before diving deep into any one of them.",
       items: [
-        { id: "p0-1", text: "Trace a single forward pass of an LLM from Python (L10) down to HBM & Tensor/Matrix Cores (L1) using the Interactive Map." },
-        { id: "p0-2", text: "Read Horace He's 'Making Deep Learning Go Brrrr' to internalize Compute-Bound vs Memory-Bound vs Overhead-Bound." },
-        { id: "p0-3", text: "Understand the 5 schedulers in the stack: vLLM/Megatron (L9), PyTorch Caching Allocator & Streams (L6), NCCL/RCCL (L4), OS Driver/HWS (L2), and Warp/Wavefront Scheduler (L1)." },
-        { id: "p0-4", text: "Inspect one NVIDIA repo (NVIDIA/cutlass) and one AMD repo (ROCm/composable_kernel) side-by-side to see how vendor kernels are organized." }
+        { id: "p0-1", text: 'Trace a single forward pass of an LLM from Python (L10) down to HBM &amp; Tensor/Matrix Cores (L1) using the <a href="index.html">Interactive Map</a>.' },
+        { id: "p0-2", text: 'Read Horace He\'s <a href="https://horace.io/brrr_intro.html" target="_blank" rel="noopener noreferrer">Making Deep Learning Go Brrrr</a> to internalize Compute-Bound vs Memory-Bound vs Overhead-Bound.' },
+        { id: "p0-3", text: "Understand the 5 schedulers in the stack: vLLM/Megatron (L9), PyTorch Caching Allocator &amp; Streams (L6), NCCL/RCCL (L4), OS Driver/HWS (L2), and Warp/Wavefront Scheduler (L1)." },
+        { id: "p0-4", text: 'Inspect one NVIDIA repo (<a href="https://github.com/NVIDIA/cutlass" target="_blank" rel="noopener noreferrer">NVIDIA/cutlass</a>) and one AMD repo (<a href="https://github.com/ROCm/composable_kernel" target="_blank" rel="noopener noreferrer">ROCm/composable_kernel</a>) side-by-side to see how vendor kernels are organized.' }
       ]
     },
     {
@@ -400,7 +400,7 @@ window.LLM_STACK_DATA = {
       items: [
         { id: "p1-1", text: "Implement a minimal GPT / Llama Transformer from scratch in PyTorch (RoPE, GQA, RMSNorm, SwiGLU, KV Cache)." },
         { id: "p1-2", text: "Calculate exact memory footprints by hand: weights, activations, KV cache per token, and AdamW optimizer states." },
-        { id: "p1-3", text: "Learn how PyTorch's Dispatcher, Strides, and CUDACachingAllocator work; profile a script with torch.profiler." }
+        { id: "p1-3", text: 'Learn how PyTorch\'s Dispatcher, Strides, and <a href="https://github.com/pytorch/pytorch/blob/main/c10/cuda/CUDACachingAllocator.cpp" target="_blank" rel="noopener noreferrer">CUDACachingAllocator</a> work; profile a script with <code>torch.profiler</code>.' }
       ]
     },
     {
@@ -408,8 +408,8 @@ window.LLM_STACK_DATA = {
       phase: "Phase 2 — Serving, Parallelism & Memory Scheduling (L9, L6, L4)",
       goal: "Master how real clusters train and serve LLMs without running out of memory or idling GPUs.",
       items: [
-        { id: "p2-1", text: "Read 'The Ultra-Scale Playbook' (DP, ZeRO/FSDP, TP, PP, CP, EP) and understand AllReduce vs ReduceScatter/AllGather." },
-        { id: "p2-2", text: "Read the vLLM PagedAttention paper and benchmark TTFT vs TPOT locally or on a cloud GPU." },
+        { id: "p2-1", text: 'Read <a href="https://huggingface.co/spaces/nanotron/ultrascale-playbook" target="_blank" rel="noopener noreferrer">The Ultra-Scale Playbook</a> (DP, ZeRO/FSDP, TP, PP, CP, EP) and understand AllReduce vs ReduceScatter/AllGather.' },
+        { id: "p2-2", text: 'Read the <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener noreferrer">vLLM PagedAttention paper</a> and benchmark TTFT vs TPOT locally or on a cloud GPU.' },
         { id: "p2-3", text: "Experiment with CUDA/HIP Streams, Pinned Memory, and CUDA Graphs to see CPU launch overhead disappear." }
       ]
     },
@@ -418,8 +418,8 @@ window.LLM_STACK_DATA = {
       phase: "Phase 3 — Compilers & Kernel DSLs (L7)",
       goal: "Write fused GPU kernels in Python and understand what torch.compile actually emits.",
       items: [
-        { id: "p3-1", text: "Run torch.compile with TORCH_LOGS=output_code to read the generated Triton kernels." },
-        { id: "p3-2", text: "Complete Sasha Rush's Triton Puzzles and write a fused Softmax + RMSNorm kernel in Triton." },
+        { id: "p3-1", text: "Run <code>torch.compile</code> with <code>TORCH_LOGS=output_code</code> to read the generated Triton kernels." },
+        { id: "p3-2", text: 'Complete Sasha Rush\'s <a href="https://github.com/srush/Triton-Puzzles" target="_blank" rel="noopener noreferrer">Triton Puzzles</a> and write a fused Softmax + RMSNorm kernel in Triton.' },
         { id: "p3-3", text: "Benchmark your Triton kernel against eager PyTorch and verify roofline memory bandwidth utilization." }
       ]
     },
@@ -428,10 +428,10 @@ window.LLM_STACK_DATA = {
       phase: "Phase 4 — Bare-Metal GPU Kernels & Silicon (L5, L3, L2, L1)",
       goal: "Go all the way down to CUDA/HIP C++, shared memory tiling, and hardware profilers.",
       items: [
-        { id: "p4-1", text: "Read PMPP chapters 1–6 and solve Sasha Rush's GPU Puzzles." },
-        { id: "p4-2", text: "Follow Simon Boehm's CUDA Matmul guide from naive kernel -> shared-memory tiling -> 2D register blocking -> vectorized loads." },
-        { id: "p4-3", text: "Implement a minimal FlashAttention kernel and profile it with Nsight Compute (NVIDIA) or rocprof (AMD)." },
-        { id: "p4-4", text: "Explore NVIDIA/cutlass (CuTe) or ROCm/composable_kernel + ROCm/aiter to see production Tensor/Matrix Core kernels." }
+        { id: "p4-1", text: 'Read <a href="https://www.elsevier.com/books/programming-massively-parallel-processors/hwu/978-0-323-91231-0" target="_blank" rel="noopener noreferrer">PMPP</a> chapters 1–6 and solve Sasha Rush\'s <a href="https://github.com/srush/GPU-Puzzles" target="_blank" rel="noopener noreferrer">GPU Puzzles</a>.' },
+        { id: "p4-2", text: 'Follow Simon Boehm\'s <a href="https://siboehm.com/articles/22/CUDA-MMM" target="_blank" rel="noopener noreferrer">CUDA Matmul guide</a> from naive kernel &rarr; shared-memory tiling &rarr; 2D register blocking &rarr; vectorized loads.' },
+        { id: "p4-3", text: 'Implement a minimal <a href="https://arxiv.org/abs/2205.14135" target="_blank" rel="noopener noreferrer">FlashAttention</a> kernel and profile it with Nsight Compute (NVIDIA) or rocprof (AMD).' },
+        { id: "p4-4", text: 'Explore <a href="https://github.com/NVIDIA/cutlass" target="_blank" rel="noopener noreferrer">NVIDIA/cutlass</a> (CuTe) or <a href="https://github.com/ROCm/composable_kernel" target="_blank" rel="noopener noreferrer">ROCm/composable_kernel</a> + <a href="https://github.com/ROCm/aiter" target="_blank" rel="noopener noreferrer">ROCm/aiter</a> to see production Tensor/Matrix Core kernels.' }
       ]
     }
   ]
