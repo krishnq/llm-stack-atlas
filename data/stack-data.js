@@ -78,18 +78,20 @@ window.LLM_STACK_DATA = {
       nvidia: {
         status: "open",
         label: "Open Source",
-        summary: "PyTorch (ATen / c10 / CUDA backend), JAX, tinygrad. Dispatches ops to cuBLAS, cuDNN, or custom CUDA extensions."
+        summary: "PyTorch (ATen / c10 / CUDA), JAX, Burn (Rust + CubeCL), Candle (Rust), tinygrad. Dispatches ops to cuBLAS, cuDNN, or custom CUDA kernels."
       },
       amd: {
         status: "open",
         label: "Open Source",
-        summary: "PyTorch (HIPIFY'd ATen / ROCm backend), JAX (ROCm). Dispatches ops to hipBLASLt, MIOpen, or AITER kernels."
+        summary: "PyTorch (ROCm), JAX (ROCm), Burn (Rust + CubeCL ROCm/WGPU), tinygrad. Dispatches ops to hipBLASLt, MIOpen, or AITER kernels."
       },
-      concepts: ["ATen Tensor Library", "PyTorch Dispatcher", "Autograd Engine", "Strided Memory Views", "c10::Device", "Eager vs Graph Mode"],
-      traceText: "PyTorch's C++ dispatcher inspects tensor dtype/device and routes each matmul, norm, or softmax to either a compiler or a math library.",
-      traceReturnText: "PyTorch wraps the output GPU storage pointer in a Tensor object and returns control to Python (releasing temporary autograd nodes).",
+      concepts: ["ATen Tensor Library", "PyTorch Dispatcher", "Autograd Engine", "Rust DL Backends (Burn/Candle)", "Strided Memory Views", "Eager vs Graph Mode"],
+      traceText: "The framework's dispatcher inspects tensor dtype/device and routes each matmul, norm, or softmax to either a compiler or a math library.",
+      traceReturnText: "The framework wraps the output GPU storage pointer in a Tensor object and returns control to Python/Rust (releasing temporary autograd nodes).",
       repos: [
         { name: "pytorch/pytorch", url: "https://github.com/pytorch/pytorch", vendor: "cross", status: "open", desc: "Core tensor engine (ATen), autograd, dispatcher, and torch.compile." },
+        { name: "tracel-ai/burn", url: "https://github.com/tracel-ai/burn", vendor: "cross", status: "open", desc: "Rust deep learning framework with dynamic graphs, automatic kernel fusion, and CubeCL GPU backends." },
+        { name: "huggingface/candle", url: "https://github.com/huggingface/candle", vendor: "cross", status: "open", desc: "Minimalist Rust ML framework for lightweight, serverless LLM execution on CUDA, Metal, and CPU." },
         { name: "jax-ml/jax", url: "https://github.com/jax-ml/jax", vendor: "cross", status: "open", desc: "Composable function transformations (jit, grad, vmap, pmap) lowered to XLA." },
         { name: "tinygrad/tinygrad", url: "https://github.com/tinygrad/tinygrad", vendor: "cross", status: "open", desc: "Minimalist end-to-end framework — great for reading how a full stack works in <10k LOC." }
       ]
@@ -106,19 +108,21 @@ window.LLM_STACK_DATA = {
       nvidia: {
         status: "open",
         label: "Open Source",
-        summary: "TorchDynamo + TorchInductor, OpenAI Triton (PTX backend), OpenXLA, NVIDIA TransformerEngine (FP8), CuTe DSL."
+        summary: "OpenAI Triton (PTX backend), CubeCL (Rust → CUDA), TorchDynamo + TorchInductor, OpenXLA, IREE, NVIDIA TransformerEngine (FP8), CuTe DSL."
       },
       amd: {
         status: "open",
         label: "Open Source",
-        summary: "TorchInductor, ROCm/triton (AMDGPU LLVM backend), OpenXLA (ROCm), TileLang."
+        summary: "Triton & ROCm/triton (AMDGPU LLVM backend), CubeCL (Rust → ROCm/HIP/Vulkan), TorchInductor, OpenXLA (ROCm), IREE, TileLang."
       },
-      concepts: ["Operator Fusion", "TorchDynamo & FX Graph", "TorchInductor", "Triton Block-Level DSL", "AOTAutograd", "Roofline / Arithmetic Intensity"],
-      traceText: "torch.compile / Triton fuses multiple Python ops (e.g., LayerNorm + GeLU) into a single compiled GPU kernel to avoid extra HBM reads/writes.",
+      concepts: ["Operator Fusion", "Triton Block-Level DSL", "CubeCL (Rust GPU Kernels)", "TorchDynamo & TorchInductor", "MLIR / IREE", "Roofline / Arithmetic Intensity"],
+      traceText: "torch.compile / Triton / CubeCL fuses multiple ops (e.g., LayerNorm + GeLU) into a single compiled GPU kernel to avoid extra HBM reads/writes.",
       traceReturnText: "Fused kernel epilogues write final activations directly to HBM, avoiding intermediate tensor materialization.",
       repos: [
-        { name: "triton-lang/triton", url: "https://github.com/triton-lang/triton", vendor: "cross", status: "open", desc: "Python-like GPU kernel compiler that generates PTX (NVIDIA) and AMDGPU ISA (AMD)." },
+        { name: "triton-lang/triton", url: "https://github.com/triton-lang/triton", vendor: "cross", status: "open", desc: "Python-like GPU kernel language & compiler generating PTX (NVIDIA) and AMDGPU ISA (AMD)." },
         { name: "ROCm/triton", url: "https://github.com/ROCm/triton", vendor: "amd", status: "open", desc: "AMD's ROCm-focused Triton fork with cutting-edge CDNA matrix core optimizations." },
+        { name: "tracel-ai/cubecl", url: "https://github.com/tracel-ai/cubecl", vendor: "cross", status: "open", desc: "Rust multi-platform GPU compute language & JIT compiler targeting CUDA, ROCm/HIP, Vulkan, WGPU, and Metal." },
+        { name: "iree-org/iree", url: "https://github.com/iree-org/iree", vendor: "cross", status: "open", desc: "MLIR-based end-to-end ML compiler and runtime targeting NVIDIA, AMD, CPU, and edge hardware." },
         { name: "NVIDIA/TransformerEngine", url: "https://github.com/NVIDIA/TransformerEngine", vendor: "nvidia", status: "open", desc: "FP8 / FP4 mixed-precision Transformer layers and fused kernels for Hopper/Blackwell." },
         { name: "openxla/xla", url: "https://github.com/openxla/xla", vendor: "cross", status: "open", desc: "Domain-specific compiler for linear algebra used by JAX and PyTorch/XLA." },
         { name: "tile-ai/tilelang", url: "https://github.com/tile-ai/tilelang", vendor: "cross", status: "open", desc: "Tile-level DSL for writing high-performance AI kernels across NVIDIA and AMD." }
@@ -176,9 +180,11 @@ window.LLM_STACK_DATA = {
       traceReturnText: "Kernel epilogue finishes scaling/quantization and writes output tiles from registers/SRAM back to HBM.",
       repos: [
         { name: "NVIDIA/cutlass", url: "https://github.com/NVIDIA/cutlass", vendor: "nvidia", status: "open", desc: "NVIDIA's flagship open-source CUDA C++ / CuTe templates for Tensor Core GEMM & Attention." },
+        { name: "HazyResearch/ThunderKittens", url: "https://github.com/HazyResearch/ThunderKittens", vendor: "nvidia", status: "open", desc: "Stanford tile-level C++ DSL for writing warp-level Tensor Core AI kernels." },
         { name: "NVIDIA/cccl", url: "https://github.com/NVIDIA/cccl", vendor: "nvidia", status: "open", desc: "CUDA Core Compute Libraries: Thrust, CUB, and libcudacxx primitives." },
         { name: "Dao-AILab/flash-attention", url: "https://github.com/Dao-AILab/flash-attention", vendor: "cross", status: "open", desc: "IO-aware exact attention kernels (FA1/FA2/FA3) for NVIDIA CUDA and AMD ROCm." },
         { name: "flashinfer-ai/flashinfer", url: "https://github.com/flashinfer-ai/flashinfer", vendor: "nvidia", status: "open", desc: "High-performance kernel library for LLM serving (paged KV, MLA, sampling)." },
+        { name: "ggml-org/llama.cpp", url: "https://github.com/ggml-org/llama.cpp", vendor: "cross", status: "open", desc: "C/C++ LLM inference engine & GGML quantized kernels across CUDA, ROCm/HIP, Vulkan, Metal, and CPU." },
         { name: "ROCm/rocm-libraries", url: "https://github.com/ROCm/rocm-libraries", vendor: "amd", status: "open", desc: "AMD's consolidated super-repo housing Composable Kernel, hipBLASLt, rocBLAS, and MIOpen." },
         { name: "ROCm/composable_kernel", url: "https://github.com/ROCm/composable_kernel", vendor: "amd", status: "open", desc: "AMD's tile-based C++ kernel programming model (AMD's counterpart to CUTLASS)." },
         { name: "ROCm/aiter", url: "https://github.com/ROCm/aiter", vendor: "amd", status: "open", desc: "AMD AI Tensor Engine for ROCm: production fused LLM kernels (MLA, MoE, FP8)." }
@@ -328,7 +334,13 @@ window.LLM_STACK_DATA = {
 
     // Cross-Vendor
     { name: "pytorch/pytorch", url: "https://github.com/pytorch/pytorch", vendor: "cross", status: "open", layer: "L8 & L6 — Framework", desc: "Core DL framework, ATen, Autograd, TorchInductor, and CUDACachingAllocator (supports CUDA & ROCm)." },
+    { name: "tracel-ai/burn", url: "https://github.com/tracel-ai/burn", vendor: "cross", status: "open", layer: "L8 — Framework (Rust)", desc: "Rust deep learning framework with dynamic graphs, kernel fusion, and CubeCL CUDA/ROCm/WGPU backends." },
+    { name: "huggingface/candle", url: "https://github.com/huggingface/candle", vendor: "cross", status: "open", layer: "L8 — Framework (Rust)", desc: "Minimalist Rust ML framework for lightweight LLM inference on CUDA, Metal, and CPU." },
     { name: "triton-lang/triton", url: "https://github.com/triton-lang/triton", vendor: "cross", status: "open", layer: "L7 — Compilers/DSLs", desc: "Block-level GPU kernel language targeting both NVIDIA PTX and AMD AMDGPU." },
+    { name: "tracel-ai/cubecl", url: "https://github.com/tracel-ai/cubecl", vendor: "cross", status: "open", layer: "L7 — Compilers/DSLs (Rust)", desc: "Rust GPU compute language & JIT compiler compiling #[cube] kernels to CUDA, ROCm/HIP, Vulkan, WGPU, and Metal." },
+    { name: "iree-org/iree", url: "https://github.com/iree-org/iree", vendor: "cross", status: "open", layer: "L7 — Compilers/DSLs", desc: "MLIR-based end-to-end ML compiler and runtime across NVIDIA, AMD, and edge hardware." },
+    { name: "HazyResearch/ThunderKittens", url: "https://github.com/HazyResearch/ThunderKittens", vendor: "nvidia", status: "open", layer: "L5 — Math Kernels", desc: "Stanford tile-level C++ DSL for writing high-performance NVIDIA Tensor Core kernels." },
+    { name: "ggml-org/llama.cpp", url: "https://github.com/ggml-org/llama.cpp", vendor: "cross", status: "open", layer: "L9 & L5 — Local Inference / Kernels", desc: "C/C++ LLM inference engine & GGML quantized kernels across CUDA, ROCm/HIP, Vulkan, Metal, and CPU." },
     { name: "Dao-AILab/flash-attention", url: "https://github.com/Dao-AILab/flash-attention", vendor: "cross", status: "open", layer: "L5 — Math Kernels", desc: "IO-aware exact attention kernels for CUDA and ROCm." },
     { name: "vllm-project/vllm", url: "https://github.com/vllm-project/vllm", vendor: "cross", status: "open", layer: "L9 — Orchestration", desc: "Production LLM serving engine with PagedAttention (CUDA & ROCm)." },
     { name: "sgl-project/sglang", url: "https://github.com/sgl-project/sglang", vendor: "cross", status: "open", layer: "L9 — Orchestration", desc: "High-speed LLM serving with RadixAttention (CUDA & ROCm)." },
