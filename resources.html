@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Courses, YouTube &amp; Research Papers — LLM Stack Atlas</title>
+  <meta name="description" content="Curated YouTube channels, university courses, books, interactive GPU puzzles, and seminal LLM systems research papers mapped to stack layers." />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">LS</span>
+        <span>LLM Stack Atlas</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Interactive Map</a>
+        <a href="repos.html">NVIDIA vs AMD Repos</a>
+        <a href="roadmap.html">Learning Roadmap</a>
+        <a href="resources.html" class="active">Courses &amp; Papers</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-eyebrow">Curated Open Library</div>
+      <h1>Best Lectures, YouTube Channels, Books &amp; Papers</h1>
+      <p>
+        Every resource below is tagged with the exact stack layers (<code>L10</code> down to <code>L1</code>) it unlocks.
+        Filter by format or search for any topic like <em>FlashAttention</em>, <em>Triton</em>, <em>DeepSeek</em>, or <em>CUDA</em>.
+      </p>
+    </section>
+
+    <section class="controls-bar" aria-label="Filter resources">
+      <div class="control-group">
+        <span class="control-label">Format</span>
+        <button class="btn active" data-type="all" type="button">All</button>
+        <button class="btn" data-type="video" type="button">YouTube &amp; Courses</button>
+        <button class="btn" data-type="book" type="button">Books &amp; Guides</button>
+        <button class="btn" data-type="practice" type="button">Interactive / Practice</button>
+        <button class="btn" data-type="paper" type="button">Research Papers</button>
+      </div>
+      <div class="control-group">
+        <label class="control-label" for="layer-filter">Layer</label>
+        <select id="layer-filter" class="search-input" style="min-width:150px;">
+          <option value="all">All Layers</option>
+          <option value="L10">L10 — Python / Model</option>
+          <option value="L9">L9 — Orchestrators</option>
+          <option value="L8">L8 — Framework</option>
+          <option value="L7">L7 — Compilers / DSLs</option>
+          <option value="L6">L6 — Memory / Streams</option>
+          <option value="L5">L5 — Math Kernels</option>
+          <option value="L4">L4 — Collectives</option>
+          <option value="L3">L3 — Runtime / IR</option>
+          <option value="L2">L2 — OS Driver</option>
+          <option value="L1">L1 — Silicon</option>
+        </select>
+      </div>
+      <input type="search" id="res-search" class="search-input" placeholder="Search lectures, papers, authors..." aria-label="Search resources" />
+    </section>
+
+    <section class="card-grid" id="resource-grid"></section>
+  </main>
+
+  <footer class="footer">
+    LLM Stack Atlas &bull; Open-Source (MIT) &bull; Submit a PR to add new lectures, blogs, or papers.
+  </footer>
+
+  <script src="data/stack-data.js"></script>
+  <script>
+    (function () {
+      const resources = window.LLM_STACK_DATA.resources;
+      let typeFilter = "all";
+      let layerFilter = "all";
+      let query = "";
+
+      const grid = document.getElementById("resource-grid");
+      const layerSelect = document.getElementById("layer-filter");
+      const searchInput = document.getElementById("res-search");
+
+      const typeLabels = {
+        video: "YouTube / Course",
+        book: "Book / Guide",
+        practice: "Interactive / Practice",
+        paper: "Research Paper"
+      };
+
+      function render() {
+        const q = query.trim().toLowerCase();
+        const list = resources.filter(r => {
+          if (typeFilter !== "all" && r.type !== typeFilter) return false;
+          if (layerFilter !== "all" && !r.layers.includes(layerFilter)) return false;
+          if (q && !(r.title.toLowerCase().includes(q) || r.author.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q))) return false;
+          return true;
+        });
+
+        if (!list.length) {
+          grid.innerHTML = `<div class="card"><p>No resources match your filters.</p></div>`;
+          return;
+        }
+
+        grid.innerHTML = list.map(r => `
+          <article class="card">
+            <div style="display:flex;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+              <span class="badge badge-cross">${typeLabels[r.type] || r.type}</span>
+              <div style="display:flex;gap:0.25rem;flex-wrap:wrap;">
+                ${r.layers.map(l => `<span class="layer-num" style="font-size:0.68rem;">${l}</span>`).join("")}
+              </div>
+            </div>
+            <h3><a href="${r.url}" target="_blank" rel="noopener noreferrer">${r.title} &#8599;</a></h3>
+            <div style="font-size:0.8rem;color:var(--text-dim);">${r.author}</div>
+            <p>${r.desc}</p>
+          </article>
+        `).join("");
+      }
+
+      document.querySelectorAll("[data-type]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          typeFilter = btn.dataset.type;
+          document.querySelectorAll("[data-type]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          render();
+        });
+      });
+
+      layerSelect.addEventListener("change", (e) => {
+        layerFilter = e.target.value;
+        render();
+      });
+
+      searchInput.addEventListener("input", (e) => {
+        query = e.target.value;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

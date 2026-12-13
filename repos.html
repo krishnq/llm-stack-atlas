@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NVIDIA vs AMD GPU Kernel Repos — LLM Stack Atlas</title>
+  <meta name="description" content="Complete filterable directory of NVIDIA CUDA and AMD ROCm GitHub repositories, plus what is open-source vs closed-source." />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">LS</span>
+        <span>LLM Stack Atlas</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Interactive Map</a>
+        <a href="repos.html" class="active">NVIDIA vs AMD Repos</a>
+        <a href="roadmap.html">Learning Roadmap</a>
+        <a href="resources.html">Courses &amp; Papers</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-eyebrow">Open vs. Closed Reality Check</div>
+      <h1>NVIDIA &amp; AMD GPU Kernel Repositories</h1>
+      <p>
+        A common myth is that NVIDIA publishes zero kernel code. In reality, NVIDIA open-sources
+        <strong>CUTLASS</strong> (Tensor Core GEMM/Attention), <strong>NCCL</strong> (collectives), <strong>CCCL</strong>, and its
+        <strong>Linux kernel driver modules</strong>—while keeping <code>cuBLAS</code>, <code>cuDNN</code> binaries, <code>libcuda</code>, and <code>ptxas</code> closed.
+        AMD's <strong>ROCm</strong> stack is open-source all the way down to the compiler (LLVM AMDGPU), runtime (ROCR), and mainline Linux driver.
+      </p>
+    </section>
+
+    <section class="table-wrap" aria-label="NVIDIA vs AMD Openness Comparison">
+      <table>
+        <thead>
+          <tr>
+            <th>Layer</th>
+            <th>NVIDIA (CUDA)</th>
+            <th>AMD (ROCm)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Linux OS Kernel Driver</strong></td>
+            <td><span class="badge badge-partial">Open Module + Closed GSP</span> <code>NVIDIA/open-gpu-kernel-modules</code> is dual GPL/MIT; GSP firmware blob is closed.</td>
+            <td><span class="badge badge-open">Fully Open</span> Mainline Linux <code>amdgpu</code> + <code>amdkfd</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>User-Mode Runtime &amp; Compiler</strong></td>
+            <td><span class="badge badge-closed">Closed</span> <code>libcuda.so</code>, <code>libcudart</code>, <code>nvcc</code>, <code>ptxas</code> (PTX &rarr; SASS).</td>
+            <td><span class="badge badge-open">Fully Open</span> <code>ROCm/clr</code> (HIP), <code>ROCm/ROCR-Runtime</code>, <code>ROCm/llvm-project</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Math &amp; Attention Kernels</strong></td>
+            <td><span class="badge badge-partial">Mixed</span> <code>CUTLASS</code>, <code>CCCL</code>, <code>FlashAttention</code> are open; <code>cuBLAS</code> / <code>cuDNN</code> binaries are closed.</td>
+            <td><span class="badge badge-open">Fully Open</span> <code>ROCm/rocm-libraries</code> (<code>composable_kernel</code>, <code>hipBLASLt</code>, <code>rocBLAS</code>, <code>MIOpen</code>) &amp; <code>ROCm/aiter</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Multi-GPU Collectives</strong></td>
+            <td><span class="badge badge-open">Open</span> <code>NVIDIA/nccl</code> &amp; <code>NVIDIA/nvshmem</code>.</td>
+            <td><span class="badge badge-open">Open</span> <code>ROCm/rccl</code> &amp; <code>ROCm/rocSHMEM</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>LLM Serving &amp; Training</strong></td>
+            <td><span class="badge badge-open">Open</span> <code>Megatron-LM</code>, <code>TensorRT-LLM</code>, <code>TransformerEngine</code>, <code>vLLM</code>, <code>SGLang</code>.</td>
+            <td><span class="badge badge-open">Open</span> <code>ROCm/vllm</code>, <code>SGLang</code>, <code>ROCm/triton</code>, <code>PyTorch ROCm</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="controls-bar" aria-label="Filter repositories">
+      <div class="control-group">
+        <span class="control-label">Vendor</span>
+        <button class="btn active" data-vendor="all" type="button">All</button>
+        <button class="btn" data-vendor="nvidia" type="button">NVIDIA</button>
+        <button class="btn" data-vendor="amd" type="button">AMD ROCm</button>
+        <button class="btn" data-vendor="cross" type="button">Cross-Vendor</button>
+      </div>
+      <div class="control-group">
+        <span class="control-label">License</span>
+        <button class="btn active" data-status="all" type="button">Any</button>
+        <button class="btn" data-status="open" type="button">Open Source</button>
+        <button class="btn" data-status="partial" type="button">Partial</button>
+        <button class="btn" data-status="closed" type="button">Closed</button>
+      </div>
+      <input type="search" id="repo-search" class="search-input" placeholder="Search repos, e.g. cutlass, aiter, nccl..." aria-label="Search repositories" />
+    </section>
+
+    <section class="card-grid" id="repo-grid"></section>
+  </main>
+
+  <footer class="footer">
+    LLM Stack Atlas &bull; Open-Source (MIT) &bull; PRs welcome to keep repo links up to date.
+  </footer>
+
+  <script src="data/stack-data.js"></script>
+  <script>
+    (function () {
+      const repos = window.LLM_STACK_DATA.repoDirectory;
+      let vendor = "all";
+      let status = "all";
+      let query = "";
+
+      const grid = document.getElementById("repo-grid");
+      const searchInput = document.getElementById("repo-search");
+
+      function render() {
+        const q = query.trim().toLowerCase();
+        const list = repos.filter(r => {
+          if (vendor !== "all" && r.vendor !== vendor) return false;
+          if (status !== "all" && r.status !== status) return false;
+          if (q && !(r.name.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q) || r.layer.toLowerCase().includes(q))) return false;
+          return true;
+        });
+
+        if (!list.length) {
+          grid.innerHTML = `<div class="card"><p>No repositories match your filters.</p></div>`;
+          return;
+        }
+
+        grid.innerHTML = list.map(r => {
+          const vBadge = r.vendor === "nvidia" ? "badge-nvidia" : r.vendor === "amd" ? "badge-amd" : "badge-cross";
+          const vLabel = r.vendor === "cross" ? "NVIDIA + AMD" : r.vendor.toUpperCase();
+          const sBadge = r.status === "open" ? "badge-open" : r.status === "partial" ? "badge-partial" : "badge-closed";
+          const sLabel = r.status === "open" ? "Open Source" : r.status === "partial" ? "Partial" : "Closed Binary";
+
+          return `
+            <article class="card">
+              <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+                <span class="badge ${vBadge}">${vLabel}</span>
+                <span class="badge ${sBadge}">${sLabel}</span>
+              </div>
+              <h3><a href="${r.url}" target="_blank" rel="noopener noreferrer">${r.name} &#8599;</a></h3>
+              <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-dim);">${r.layer}</div>
+              <p>${r.desc}</p>
+            </article>
+          `;
+        }).join("");
+      }
+
+      document.querySelectorAll("[data-vendor]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          vendor = btn.dataset.vendor;
+          document.querySelectorAll("[data-vendor]").forEach(b => b.classList.remove("active", "active-nvidia", "active-amd"));
+          btn.classList.add(vendor === "nvidia" ? "active-nvidia" : vendor === "amd" ? "active-amd" : "active");
+          render();
+        });
+      });
+
+      document.querySelectorAll("[data-status]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          status = btn.dataset.status;
+          document.querySelectorAll("[data-status]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          render();
+        });
+      });
+
+      searchInput.addEventListener("input", (e) => {
+        query = e.target.value;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLM Stack Atlas — Python to Silicon (NVIDIA CUDA & AMD ROCm)</title>
+  <meta name="description" content="Interactive 10-layer map of the full LLM training and inference stack from Python to GPU silicon, comparing NVIDIA CUDA and AMD ROCm with direct GitHub sources." />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">LS</span>
+        <span>LLM Stack Atlas</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html" class="active">Interactive Map</a>
+        <a href="repos.html">NVIDIA vs AMD Repos</a>
+        <a href="roadmap.html">Learning Roadmap</a>
+        <a href="resources.html">Courses &amp; Papers</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-eyebrow">Open-Source Full-Stack Reference &bull; NVIDIA CUDA &amp; AMD ROCm</div>
+      <h1>From Python to GPU Silicon: Every Layer of Training &amp; Running an LLM</h1>
+      <p>
+        Click any layer below to inspect what happens under the hood, see which parts are open-source vs. closed-source on
+        <strong>NVIDIA</strong> and <strong>AMD</strong>, jump straight to the GitHub repositories, or trace how a single
+        <code>model(x)</code> call travels through memory allocators, schedulers, and GPU kernels.
+      </p>
+    </section>
+
+    <section class="controls-bar" aria-label="Stack controls">
+      <div class="control-group">
+        <span class="control-label">Workload</span>
+        <button class="btn active" id="mode-training" type="button">Training</button>
+        <button class="btn" id="mode-inference" type="button">Inference</button>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Vendor</span>
+        <button class="btn active" id="vendor-both" type="button">Side-by-Side</button>
+        <button class="btn" id="vendor-nvidia" type="button">NVIDIA CUDA</button>
+        <button class="btn" id="vendor-amd" type="button">AMD ROCm</button>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Source</span>
+        <button class="btn active" id="src-all" type="button">All</button>
+        <button class="btn" id="src-open" type="button">Open Only</button>
+        <button class="btn" id="src-closed" type="button">Closed / Mixed</button>
+      </div>
+
+      <div class="control-group">
+        <button class="btn" id="toggle-schedulers" type="button">Highlight Schedulers</button>
+        <button class="btn btn-primary" id="run-trace" type="button">&#9654; Round-Trip Trace</button>
+      </div>
+    </section>
+
+    <div class="trace-banner" id="trace-banner" role="status" aria-live="polite">
+      <div id="trace-message">Tracing execution...</div>
+      <button class="btn" id="stop-trace" type="button">Stop Trace</button>
+    </div>
+
+    <div class="atlas-grid">
+      <section class="stack-column" id="stack-list" aria-label="LLM Stack Layers"></section>
+      <aside class="inspector" id="inspector" aria-label="Layer Details"></aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    LLM Stack Atlas &bull; Open-Source (MIT) &bull; Built for breadth-first mastery of AI systems &amp; GPU kernels.
+  </footer>
+
+  <script src="data/stack-data.js"></script>
+  <script>
+    (function () {
+      const data = window.LLM_STACK_DATA;
+      let state = {
+        mode: "training",       // "training" | "inference"
+        vendor: "both",         // "both" | "nvidia" | "amd"
+        sourceFilter: "all",    // "all" | "open" | "closed"
+        highlightSchedulers: false,
+        selectedId: "L6",       // Start on L6 (Memory & Schedulers) so users immediately see the "middle"
+        traceTimer: null,
+        traceStepIdx: -1
+      };
+
+      // Build round-trip trace sequence: L10->L1 (down), then L2->L10 (up)
+      const traceSequence = [
+        ...data.layers.map((l, i) => ({ idx: i, dir: "down", layer: l })),
+        ...data.layers.slice(0, -1).reverse().map((l, rIdx) => ({ idx: data.layers.length - 2 - rIdx, dir: "up", layer: l }))
+      ];
+
+      const stackEl = document.getElementById("stack-list");
+      const inspectorEl = document.getElementById("inspector");
+      const traceBanner = document.getElementById("trace-banner");
+      const traceMsg = document.getElementById("trace-message");
+
+      function statusBadge(status, text) {
+        const cls = status === "open" ? "badge-open" : status === "partial" ? "badge-partial" : "badge-closed";
+        const label = text || (status === "open" ? "Open" : status === "partial" ? "Partial" : "Closed");
+        return `<span class="badge ${cls}">${label}</span>`;
+      }
+
+      function renderStack() {
+        stackEl.innerHTML = data.layers.map((layer, idx) => {
+          const isSelected = layer.id === state.selectedId;
+          const activeTrace = state.traceStepIdx >= 0 && state.traceStepIdx < traceSequence.length ? traceSequence[state.traceStepIdx] : null;
+          const isTrace = activeTrace && activeTrace.idx === idx;
+          const traceClass = isTrace ? (activeTrace.dir === "down" ? "trace-active-down" : "trace-active-up") : "";
+          const isSched = state.highlightSchedulers && layer.isSchedulerLayer;
+          const modeNote = state.mode === "training" ? layer.trainingNote : layer.inferenceNote;
+
+          let matchesSource = true;
+          if (state.sourceFilter === "open") {
+            matchesSource = layer.nvidia.status === "open" || layer.amd.status === "open";
+          } else if (state.sourceFilter === "closed") {
+            matchesSource = layer.nvidia.status !== "open" || layer.amd.status !== "open";
+          }
+
+          let vendorHtml = "";
+          if (state.vendor === "both") {
+            vendorHtml = `
+              <div class="vendor-split">
+                <div class="vendor-box nvidia">
+                  <div class="vendor-box-head"><span>NVIDIA</span>${statusBadge(layer.nvidia.status)}</div>
+                  <div class="vendor-box-body">${layer.nvidia.summary}</div>
+                </div>
+                <div class="vendor-box amd">
+                  <div class="vendor-box-head"><span>AMD ROCm</span>${statusBadge(layer.amd.status)}</div>
+                  <div class="vendor-box-body">${layer.amd.summary}</div>
+                </div>
+              </div>`;
+          } else if (state.vendor === "nvidia") {
+            vendorHtml = `
+              <div class="vendor-split single-col">
+                <div class="vendor-box nvidia">
+                  <div class="vendor-box-head"><span>NVIDIA CUDA Stack</span>${statusBadge(layer.nvidia.status, layer.nvidia.label)}</div>
+                  <div class="vendor-box-body">${layer.nvidia.summary}</div>
+                </div>
+              </div>`;
+          } else {
+            vendorHtml = `
+              <div class="vendor-split single-col">
+                <div class="vendor-box amd">
+                  <div class="vendor-box-head"><span>AMD ROCm Stack</span>${statusBadge(layer.amd.status, layer.amd.label)}</div>
+                  <div class="vendor-box-body">${layer.amd.summary}</div>
+                </div>
+              </div>`;
+          }
+
+          return `
+            <article class="layer-card ${isSelected ? "selected" : ""} ${traceClass} ${isSched ? "scheduler-highlight" : ""} ${matchesSource ? "" : "dimmed"}"
+                     data-layer-id="${layer.id}" tabindex="0" role="button" aria-pressed="${isSelected}">
+              <div class="layer-top">
+                <div class="layer-title-wrap">
+                  <span class="layer-num">${layer.id}</span>
+                  <h2 class="layer-title">${layer.name}</h2>
+                </div>
+                ${layer.isSchedulerLayer ? '<span class="badge badge-partial">Scheduler / Memory Mover</span>' : ''}
+              </div>
+              <p class="layer-subtitle"><strong>${state.mode === "training" ? "Training" : "Inference"}:</strong> ${modeNote}</p>
+              ${vendorHtml}
+            </article>
+          `;
+        }).join("");
+
+        stackEl.querySelectorAll(".layer-card").forEach(card => {
+          const select = () => {
+            state.selectedId = card.dataset.layerId;
+            renderStack();
+            renderInspector();
+          };
+          card.addEventListener("click", select);
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              select();
+            }
+          });
+        });
+      }
+
+      function renderInspector() {
+        const layer = data.layers.find(l => l.id === state.selectedId) || data.layers[0];
+        const filteredRepos = layer.repos.filter(r => {
+          if (state.vendor === "both") return true;
+          return r.vendor === "cross" || r.vendor === state.vendor;
+        });
+
+        const relatedResources = data.resources.filter(res => res.layers.includes(layer.id)).slice(0, 4);
+
+        inspectorEl.innerHTML = `
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.45rem;flex-wrap:wrap;">
+            <span class="layer-num">${layer.id}</span>
+            ${layer.isSchedulerLayer ? '<span class="badge badge-partial">Memory / Work Scheduler</span>' : ''}
+          </div>
+          <h2>${layer.name}</h2>
+          <p style="color:var(--text-muted);font-size:0.92rem;">${layer.short}</p>
+
+          <div class="callout">
+            <strong>Memory Movement &amp; Scheduling:</strong> ${layer.memoryRole}
+          </div>
+
+          <div class="inspector-section">
+            <h3>Training vs. Inference Behavior</h3>
+            <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:0.45rem;">
+              <strong style="color:var(--text);">Training:</strong> ${layer.trainingNote}
+            </p>
+            <p style="font-size:0.86rem;color:var(--text-muted);">
+              <strong style="color:var(--text);">Inference:</strong> ${layer.inferenceNote}
+            </p>
+          </div>
+
+          <div class="inspector-section">
+            <h3>Open vs. Closed Source Status</h3>
+            <div class="vendor-split single-col" style="gap:0.5rem;">
+              <div class="vendor-box nvidia">
+                <div class="vendor-box-head"><span>NVIDIA</span>${statusBadge(layer.nvidia.status, layer.nvidia.label)}</div>
+                <div class="vendor-box-body">${layer.nvidia.summary}</div>
+              </div>
+              <div class="vendor-box amd">
+                <div class="vendor-box-head"><span>AMD ROCm</span>${statusBadge(layer.amd.status, layer.amd.label)}</div>
+                <div class="vendor-box-body">${layer.amd.summary}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector-section">
+            <h3>GitHub Source Repositories (${filteredRepos.length})</h3>
+            <div class="repo-list">
+              ${filteredRepos.map(r => `
+                <a class="repo-item" href="${r.url}" target="_blank" rel="noopener noreferrer">
+                  <div class="repo-item-head">
+                    <span class="repo-name">${r.name} &#8599;</span>
+                    <div>
+                      <span class="badge badge-${r.vendor === 'nvidia' ? 'nvidia' : r.vendor === 'amd' ? 'amd' : 'cross'}">${r.vendor === 'cross' ? 'NVIDIA + AMD' : r.vendor.toUpperCase()}</span>
+                    </div>
+                  </div>
+                  <div class="repo-desc">${r.desc}</div>
+                </a>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="inspector-section">
+            <h3>Core Concepts to Master</h3>
+            <div class="concept-chips">
+              ${layer.concepts.map(c => `<span class="chip">${c}</span>`).join("")}
+            </div>
+          </div>
+
+          ${relatedResources.length ? `
+          <div class="inspector-section">
+            <h3>Top Learning Resources for ${layer.id}</h3>
+            <div class="repo-list">
+              ${relatedResources.map(res => `
+                <a class="repo-item" href="${res.url}" target="_blank" rel="noopener noreferrer">
+                  <div class="repo-item-head">
+                    <span class="repo-name">${res.title} &#8599;</span>
+                    <span class="badge badge-cross">${res.type}</span>
+                  </div>
+                  <div class="repo-desc">${res.author} — ${res.desc}</div>
+                </a>
+              `).join("")}
+            </div>
+          </div>` : ""}
+        `;
+      }
+
+      // Controls wiring
+      const modeTraining = document.getElementById("mode-training");
+      const modeInference = document.getElementById("mode-inference");
+      const vendorBoth = document.getElementById("vendor-both");
+      const vendorNvidia = document.getElementById("vendor-nvidia");
+      const vendorAmd = document.getElementById("vendor-amd");
+      const toggleSched = document.getElementById("toggle-schedulers");
+      const runTraceBtn = document.getElementById("run-trace");
+      const stopTraceBtn = document.getElementById("stop-trace");
+
+      modeTraining.addEventListener("click", () => {
+        state.mode = "training";
+        modeTraining.classList.add("active");
+        modeInference.classList.remove("active");
+        renderStack();
+      });
+
+      modeInference.addEventListener("click", () => {
+        state.mode = "inference";
+        modeInference.classList.add("active");
+        modeTraining.classList.remove("active");
+        renderStack();
+      });
+
+      function setVendor(v) {
+        state.vendor = v;
+        vendorBoth.className = "btn" + (v === "both" ? " active" : "");
+        vendorNvidia.className = "btn" + (v === "nvidia" ? " active-nvidia" : "");
+        vendorAmd.className = "btn" + (v === "amd" ? " active-amd" : "");
+        renderStack();
+        renderInspector();
+      }
+      vendorBoth.addEventListener("click", () => setVendor("both"));
+      vendorNvidia.addEventListener("click", () => setVendor("nvidia"));
+      vendorAmd.addEventListener("click", () => setVendor("amd"));
+
+      const srcAll = document.getElementById("src-all");
+      const srcOpen = document.getElementById("src-open");
+      const srcClosed = document.getElementById("src-closed");
+
+      function setSourceFilter(f) {
+        state.sourceFilter = f;
+        srcAll.className = "btn" + (f === "all" ? " active" : "");
+        srcOpen.className = "btn" + (f === "open" ? " active" : "");
+        srcClosed.className = "btn" + (f === "closed" ? " active" : "");
+        renderStack();
+      }
+      srcAll.addEventListener("click", () => setSourceFilter("all"));
+      srcOpen.addEventListener("click", () => setSourceFilter("open"));
+      srcClosed.addEventListener("click", () => setSourceFilter("closed"));
+
+      toggleSched.addEventListener("click", () => {
+        state.highlightSchedulers = !state.highlightSchedulers;
+        toggleSched.classList.toggle("active", state.highlightSchedulers);
+        renderStack();
+      });
+
+      function stopTrace() {
+        if (state.traceTimer) {
+          clearInterval(state.traceTimer);
+          state.traceTimer = null;
+        }
+        state.traceStepIdx = -1;
+        traceBanner.classList.remove("visible", "return-phase");
+        renderStack();
+      }
+
+      runTraceBtn.addEventListener("click", () => {
+        stopTrace();
+        state.traceStepIdx = 0;
+        traceBanner.classList.add("visible");
+        const step = () => {
+          const item = traceSequence[state.traceStepIdx];
+          const layer = item.layer;
+          state.selectedId = layer.id;
+          const isReturn = item.dir === "up";
+          traceBanner.classList.toggle("return-phase", isReturn);
+          const dirTag = isReturn
+            ? '<span class="badge badge-open">RETURN &uarr;</span>'
+            : '<span class="badge badge-cross">DISPATCH &darr;</span>';
+          const text = isReturn ? (layer.traceReturnText || layer.traceText) : layer.traceText;
+          traceMsg.innerHTML = `${dirTag} <strong>Step ${state.traceStepIdx + 1}/${traceSequence.length} (${layer.id} &mdash; ${layer.name}):</strong> ${text}`;
+          renderStack();
+          renderInspector();
+          const card = stackEl.querySelector(`[data-layer-id="${layer.id}"]`);
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+        step();
+        state.traceTimer = setInterval(() => {
+          state.traceStepIdx += 1;
+          if (state.traceStepIdx >= traceSequence.length) {
+            clearInterval(state.traceTimer);
+            state.traceTimer = null;
+            traceBanner.classList.add("return-phase");
+            traceMsg.innerHTML = `<span class="badge badge-open">COMPLETE</span> <strong>Round-Trip Complete!</strong> Request traveled down Python (L10) &rarr; Silicon (L1) and streamed results back up to Python.`;
+            return;
+          }
+          step();
+        }, 2100);
+      });
+
+      stopTraceBtn.addEventListener("click", stopTrace);
+
+      renderStack();
+      renderInspector();
+    })();
+  </script>
+</body>
+</html>

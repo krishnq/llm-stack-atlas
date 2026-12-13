@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learning Roadmap — LLM Stack Atlas</title>
+  <meta name="description" content="Breadth-first then deep-dive learning strategy for LLM systems and GPU kernel engineering, with an interactive progress tracker." />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">LS</span>
+        <span>LLM Stack Atlas</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Interactive Map</a>
+        <a href="repos.html">NVIDIA vs AMD Repos</a>
+        <a href="roadmap.html" class="active">Learning Roadmap</a>
+        <a href="resources.html">Courses &amp; Papers</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-eyebrow">Learning Strategy &bull; Breadth-First + Deep-Dive</div>
+      <h1>Why Map the Whole Stack First, Then Deep-Dive?</h1>
+      <p>
+        Starting with a high-level map of all 10 layers and then drilling down one layer at a time ("T-shaped" or "spiral" mastery)
+        is one of the fastest, most effective ways to learn AI systems—because every bottleneck in one layer is usually caused by a constraint two layers below it.
+      </p>
+    </section>
+
+    <section class="prose-grid" aria-label="Why this approach works and why courses rarely use it">
+      <article class="card">
+        <h3>Why Breadth-First + Deep-Dive Works</h3>
+        <p>
+          <strong>1. You always know <em>why</em> a low-level detail matters.</strong> Learning CUDA shared-memory bank conflicts in isolation feels dry; learning it after seeing why FlashAttention is HBM-bandwidth-bound makes it click immediately.
+        </p>
+        <p>
+          <strong>2. Debugging crosses layer boundaries.</strong> An OOM error in Python might be caused by PyTorch's caching allocator (L6), KV-cache fragmentation (L9), or missing gradient checkpointing (L8). A full-stack map tells you where to look.
+        </p>
+      </article>
+
+      <article class="card">
+        <h3>Why Most Courses Don't Teach This Way</h3>
+        <p>
+          <strong>1. Academic &amp; industry silos:</strong> ML professors teach math/PyTorch (L10–L8), compiler teams teach LLVM/Triton (L7–L3), and hardware architects teach GPUs (L2–L1). Almost nobody sits across all 10 layers.
+        </p>
+        <p>
+          <strong>2. Semester &amp; hardware constraints:</strong> A 10-week course can't take students from BPE tokenization to writing warp-specialized PTX without rushing. Plus, multi-GPU clusters (NVLink/RDMA) are expensive to provide to every student.
+        </p>
+        <p>
+          <strong>3. The stack moves fast:</strong> A few notable exceptions—like <em>Stanford CS336</em> and <em>GPU MODE</em>—are finally bridging this gap, which is why they're featured in our <a href="resources.html">Courses &amp; Papers</a> page.
+        </p>
+      </article>
+
+      <article class="card">
+        <h3>The One Trap to Avoid</h3>
+        <p>
+          Don't stay in "passive map-reading mode" for months. Spend <strong>1–2 weeks</strong> getting the breadth-first map (Phase 0),
+          then immediately switch to <strong>building and profiling</strong> small artifacts at each layer: a tiny Transformer, a Triton kernel, a CUDA GEMM, and a vLLM benchmark.
+        </p>
+      </article>
+    </section>
+
+    <section style="margin-bottom: 1rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+        <h2 style="font-size:1.35rem;">Interactive Mastery Checklist</h2>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <span id="progress-label" style="font-family:var(--font-mono);font-size:0.85rem;color:var(--cyan);">0 / 0 completed</span>
+          <button class="btn" id="reset-progress" type="button">Reset Progress</button>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+    </section>
+
+    <section id="roadmap-container"></section>
+  </main>
+
+  <footer class="footer">
+    LLM Stack Atlas &bull; Your checklist progress is saved locally in your browser.
+  </footer>
+
+  <script src="data/stack-data.js"></script>
+  <script>
+    (function () {
+      const STORAGE_KEY = "llm_stack_atlas_progress_v1";
+      const phases = window.LLM_STACK_DATA.roadmap;
+      const container = document.getElementById("roadmap-container");
+      const progressLabel = document.getElementById("progress-label");
+      const progressFill = document.getElementById("progress-fill");
+      const resetBtn = document.getElementById("reset-progress");
+
+      let checked = {};
+      try {
+        checked = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch (_) {
+        checked = {};
+      }
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(checked));
+        } catch (_) {}
+      }
+
+      function updateProgress() {
+        const allItems = phases.flatMap(p => p.items);
+        const doneCount = allItems.filter(i => checked[i.id]).length;
+        const pct = allItems.length ? Math.round((doneCount / allItems.length) * 100) : 0;
+        progressLabel.textContent = `${doneCount} / ${allItems.length} completed (${pct}%)`;
+        progressFill.style.width = pct + "%";
+      }
+
+      function render() {
+        container.innerHTML = phases.map(phase => `
+          <article class="phase-card">
+            <div class="phase-head">
+              <div>
+                <span class="layer-num" style="margin-right:0.5rem;">${phase.id}</span>
+                <strong style="font-size:1.05rem;">${phase.phase}</strong>
+              </div>
+            </div>
+            <p style="color:var(--text-muted);font-size:0.9rem;">${phase.goal}</p>
+            <ul class="checklist">
+              ${phase.items.map(item => {
+                const isDone = !!checked[item.id];
+                return `
+                  <li class="${isDone ? "done" : ""}">
+                    <input type="checkbox" id="${item.id}" ${isDone ? "checked" : ""} />
+                    <label for="${item.id}" style="cursor:pointer;">${item.text}</label>
+                  </li>
+                `;
+              }).join("")}
+            </ul>
+          </article>
+        `).join("");
+
+        container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.addEventListener("change", () => {
+            checked[cb.id] = cb.checked;
+            save();
+            render();
+          });
+        });
+
+        updateProgress();
+      }
+
+      resetBtn.addEventListener("click", () => {
+        checked = {};
+        save();
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
